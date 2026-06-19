@@ -1,0 +1,1736 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Sentinel - 智慧相機監控系統</title>
+    <!-- Google Fonts: Outfit & Noto Sans TC -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        /* Base resets and variables */
+        :root {
+            --bg-base: #0a0d14;
+            --bg-panel: rgba(16, 22, 36, 0.7);
+            --bg-panel-hover: rgba(22, 30, 49, 0.85);
+            --border-color: rgba(255, 255, 255, 0.08);
+            --border-color-focus: rgba(0, 255, 102, 0.4);
+            
+            /* Neon Green / Accent */
+            --accent: #00ff66;
+            --accent-glow: rgba(0, 255, 102, 0.3);
+            --accent-hover: #33ff85;
+            
+            /* Status Colors */
+            --color-success: #00ff66;
+            --color-warning: #ffb700;
+            --color-danger: #ff3b30;
+            
+            /* Text Colors */
+            --text-primary: #f5f7fa;
+            --text-secondary: #9aa8bc;
+            --text-muted: #627289;
+            
+            /* Animations */
+            --transition-speed: 0.3s;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-base);
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(0, 255, 102, 0.03) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(0, 80, 255, 0.03) 0px, transparent 50%);
+            color: var(--text-primary);
+            font-family: 'Outfit', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            overflow-x: hidden;
+        }
+
+        /* Scrollbar styling */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--accent);
+        }
+
+        /* Layout container */
+        .app-container {
+            width: 100%;
+            max-width: 1400px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* Glassmorphism Panel style */
+        .glass-panel {
+            background: var(--bg-panel);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+            transition: border-color var(--transition-speed), transform var(--transition-speed);
+            overflow: hidden;
+        }
+
+        .glass-panel:hover {
+            border-color: rgba(255, 255, 255, 0.12);
+        }
+
+        /* Header styling */
+        .app-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 24px;
+            background: rgba(16, 22, 36, 0.4);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            backdrop-filter: blur(8px);
+        }
+
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .brand-icon {
+            font-size: 28px;
+            color: var(--accent);
+            text-shadow: 0 0 10px var(--accent-glow);
+        }
+
+        .brand-text h1 {
+            font-size: 22px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            line-height: 1.2;
+        }
+
+        .brand-text span {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .status-panel {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(0, 0, 0, 0.25);
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 13px;
+            border: 1px solid rgba(255, 255, 255, 0.03);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .status-dot.success {
+            background-color: var(--color-success);
+            box-shadow: 0 0 8px var(--color-success);
+        }
+
+        .status-dot.warning {
+            background-color: var(--color-warning);
+            box-shadow: 0 0 8px var(--color-warning);
+        }
+
+        .status-dot.danger {
+            background-color: var(--color-danger);
+            box-shadow: 0 0 8px var(--color-danger);
+        }
+
+        /* Animations */
+        .animate-pulse {
+            animation: pulse 2s infinite alternate;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 0.8; }
+            100% { transform: scale(1.05); opacity: 1; }
+        }
+
+        /* Main Grid Layout */
+        .main-layout {
+            display: grid;
+            grid-template-columns: 1.2fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 1024px) {
+            .main-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .left-column, .right-column {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* Common Panel Header */
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border-color);
+            background: rgba(0, 0, 0, 0.15);
+        }
+
+        .panel-header h2 {
+            font-size: 16px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-primary);
+        }
+
+        .panel-header h2 i {
+            color: var(--accent);
+        }
+
+        /* Live Camera Card */
+        .video-viewport {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 4/3;
+            background: #000;
+            overflow: hidden;
+        }
+
+        .video-viewport video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .video-viewport canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(10, 13, 20, 0.9);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 16px;
+            z-index: 10;
+            transition: opacity 0.5s ease;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid rgba(0, 255, 102, 0.1);
+            border-top: 3px solid var(--accent);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        .live-badge {
+            background-color: var(--color-danger);
+            color: white;
+            box-shadow: 0 0 10px rgba(255, 59, 48, 0.4);
+            animation: flash 1.5s infinite;
+        }
+
+        @keyframes flash {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .camera-controls {
+            display: flex;
+            padding: 16px 20px;
+            gap: 12px;
+            background: rgba(0, 0, 0, 0.1);
+        }
+
+        /* Event Log Card */
+        .log-card {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 250px;
+            max-height: 380px;
+        }
+
+        .log-container {
+            padding: 12px 16px;
+            overflow-y: auto;
+            flex-grow: 1;
+            font-family: monospace;
+            font-size: 13px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .log-entry {
+            padding: 6px 10px;
+            border-radius: 6px;
+            line-height: 1.4;
+            display: flex;
+            gap: 8px;
+            animation: slideIn 0.2s ease-out;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .log-entry.system {
+            background: rgba(255, 255, 255, 0.03);
+            border-left: 3px solid var(--text-secondary);
+        }
+        .log-entry.detection {
+            background: rgba(0, 255, 102, 0.05);
+            border-left: 3px solid var(--accent);
+        }
+        .log-entry.capture {
+            background: rgba(0, 80, 255, 0.08);
+            border-left: 3px solid #0050ff;
+        }
+        .log-entry.warning-log {
+            background: rgba(255, 183, 0, 0.05);
+            border-left: 3px solid var(--color-warning);
+        }
+
+        .log-time {
+            color: var(--text-muted);
+            flex-shrink: 0;
+        }
+
+        .log-message {
+            color: var(--text-primary);
+            word-break: break-all;
+        }
+
+        /* Settings and Targets styling */
+        .control-group {
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .slider-control {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .slider-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .slider-value {
+            color: var(--accent);
+            font-weight: 700;
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: rgba(255, 255, 255, 0.1);
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--accent);
+            cursor: pointer;
+            box-shadow: 0 0 8px var(--accent-glow);
+            transition: transform 0.1s;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        .control-desc {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .control-divider {
+            border: 0;
+            height: 1px;
+            background: var(--border-color);
+            margin: 4px 0;
+        }
+
+        .toggle-control {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .toggle-text {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .toggle-text span:first-child {
+            font-size: 14px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .toggle-text span:first-child i {
+            color: var(--text-secondary);
+        }
+
+        /* Custom Switch Toggle styling */
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 48px;
+            height: 26px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .switch-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(255, 255, 255, 0.1);
+            transition: .4s;
+            border-radius: 34px;
+        }
+
+        .switch-slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked + .switch-slider {
+            background-color: var(--accent);
+            box-shadow: 0 0 8px var(--accent-glow);
+        }
+
+        input:checked + .switch-slider:before {
+            transform: translateX(22px);
+        }
+
+        /* Targets Card / Checklist */
+        .targets-card {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .checklist-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .targets-container {
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            max-height: 480px;
+            overflow-y: auto;
+        }
+
+        .target-category h3 {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border-left: 2px solid var(--accent);
+            padding-left: 8px;
+        }
+
+        .target-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+            gap: 10px;
+        }
+
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border-color);
+            padding: 8px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            user-select: none;
+            transition: all var(--transition-speed);
+        }
+
+        .checkbox-item:hover {
+            background: rgba(255, 255, 255, 0.05);
+            border-color: rgba(255, 255, 255, 0.15);
+        }
+
+        .checkbox-item input {
+            cursor: pointer;
+            accent-color: var(--accent);
+        }
+
+        .checkbox-item.checked {
+            background: rgba(0, 255, 102, 0.05);
+            border-color: rgba(0, 255, 102, 0.25);
+            color: var(--accent);
+        }
+
+        /* Captured Gallery */
+        .app-footer-gallery {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .gallery-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .gallery-container {
+            padding: 20px;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 16px;
+            min-height: 180px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .gallery-empty {
+            grid-column: 1 / -1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 12px;
+            padding: 40px;
+            color: var(--text-muted);
+        }
+
+        .gallery-empty i {
+            font-size: 36px;
+        }
+
+        .gallery-empty p {
+            font-size: 14px;
+        }
+
+        /* Photo Thumbnail Card */
+        .photo-card {
+            position: relative;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            overflow: hidden;
+            aspect-ratio: 4/3;
+            display: flex;
+            flex-direction: column;
+            animation: zoomIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        @keyframes zoomIn {
+            from { opacity: 0; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .photo-card img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform var(--transition-speed);
+        }
+
+        .photo-card:hover img {
+            transform: scale(1.05);
+        }
+
+        .photo-overlay {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(transparent, rgba(0,0,0,0.85));
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            z-index: 2;
+        }
+
+        .photo-time {
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+
+        .photo-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+        }
+
+        .photo-tag {
+            background: rgba(0, 255, 102, 0.2);
+            color: var(--accent);
+            border: 1px solid rgba(0, 255, 102, 0.3);
+            padding: 1px 4px;
+            border-radius: 3px;
+            font-size: 10px;
+        }
+
+        .photo-actions {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            display: flex;
+            gap: 6px;
+            opacity: 0;
+            transition: opacity var(--transition-speed);
+            z-index: 3;
+        }
+
+        .photo-card:hover .photo-actions {
+            opacity: 1;
+        }
+
+        .photo-btn {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: rgba(10, 13, 20, 0.8);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all var(--transition-speed);
+        }
+
+        .photo-btn:hover {
+            background: var(--text-primary);
+            color: #000;
+        }
+
+        .photo-btn.delete-btn:hover {
+            background: var(--color-danger);
+            border-color: var(--color-danger);
+            color: white;
+        }
+
+        /* Button styles */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px 18px;
+            font-size: 14px;
+            font-weight: 600;
+            border-radius: 8px;
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: all var(--transition-speed);
+            user-select: none;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-primary {
+            background-color: var(--accent);
+            color: #05080f;
+            box-shadow: 0 4px 14px 0 rgba(0, 255, 102, 0.2);
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background-color: var(--accent-hover);
+            box-shadow: 0 4px 20px 0 rgba(0, 255, 102, 0.4);
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background-color: rgba(255, 255, 255, 0.06);
+            border-color: var(--border-color);
+            color: var(--text-primary);
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background-color: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-danger {
+            background-color: rgba(255, 59, 48, 0.15);
+            border-color: rgba(255, 59, 48, 0.25);
+            color: #ff453a;
+        }
+
+        .btn-danger:hover:not(:disabled) {
+            background-color: #ff3b30;
+            border-color: #ff3b30;
+            color: white;
+            box-shadow: 0 4px 14px rgba(255, 59, 48, 0.3);
+        }
+
+        .btn-outline {
+            background: transparent;
+            border-color: var(--border-color);
+            color: var(--text-secondary);
+        }
+
+        .btn-outline:hover:not(:disabled) {
+            border-color: rgba(255, 255, 255, 0.3);
+            color: var(--text-primary);
+        }
+
+        .btn-xs {
+            padding: 4px 8px;
+            font-size: 11px;
+            border-radius: 4px;
+        }
+
+        .btn-text-danger {
+            background: transparent;
+            border: none;
+            color: var(--color-danger);
+            font-size: 12px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            opacity: 0.8;
+            transition: opacity var(--transition-speed);
+        }
+
+        .btn-text-danger:hover {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="logo-area">
+                <i class="fa-solid fa-shield-halved brand-icon animate-pulse"></i>
+                <div class="brand-text">
+                    <h1>AI Sentinel</h1>
+                    <span>智慧影像監控與辨識系統</span>
+                </div>
+            </div>
+            <div class="status-panel">
+                <div class="status-indicator" id="status-model-coco">
+                    <span class="status-dot warning"></span>
+                    <span>COCO-SSD: 載入中...</span>
+                </div>
+                <div class="status-indicator" id="status-model-face">
+                    <span class="status-dot warning"></span>
+                    <span>BlazeFace: 載入中...</span>
+                </div>
+                <div class="status-indicator" id="status-camera">
+                    <span class="status-dot danger"></span>
+                    <span>攝影機: 未啟動</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Layout Grid -->
+        <main class="main-layout">
+            <!-- Left Side: Live Feed & Log -->
+            <section class="left-column">
+                <!-- Video Container -->
+                <div class="video-card glass-panel">
+                    <div class="panel-header">
+                        <h2><i class="fa-solid fa-video"></i> 即時影像串流</h2>
+                        <div class="badge live-badge">LIVE</div>
+                    </div>
+                    <div class="video-viewport">
+                        <video id="webcam" autoplay playsinline muted></video>
+                        <canvas id="detection-canvas"></canvas>
+                        <!-- Loading Overlay -->
+                        <div class="overlay" id="loading-overlay">
+                            <div class="spinner"></div>
+                            <p>正在初始化 AI 模型中，請稍候...</p>
+                        </div>
+                    </div>
+                    <div class="camera-controls">
+                        <button id="btn-toggle-camera" class="btn btn-primary" disabled>
+                            <i class="fa-solid fa-play"></i> 啟動相機
+                        </button>
+                        <button id="btn-manual-capture" class="btn btn-secondary" disabled>
+                            <i class="fa-solid fa-camera"></i> 手動拍照
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Event Log Panel -->
+                <div class="log-card glass-panel">
+                    <div class="panel-header">
+                        <h2><i class="fa-solid fa-list-ul"></i> 即時事件日誌 (Event Log)</h2>
+                        <button id="btn-clear-logs" class="btn btn-text-danger">
+                            <i class="fa-solid fa-trash-can"></i> 清除日誌
+                        </button>
+                    </div>
+                    <div class="log-container" id="log-container">
+                        <div class="log-entry system">
+                            <span class="log-time">[系統啟動]</span>
+                            <span class="log-message">歡迎使用 AI Sentinel。請稍候，模型載入完畢後將可啟動相機。</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Side: Settings & Targets Checklist -->
+            <section class="right-column">
+                <!-- Control Panel (Parameters) -->
+                <div class="settings-card glass-panel">
+                    <div class="panel-header">
+                        <h2><i class="fa-solid fa-sliders"></i> 監控參數設定</h2>
+                    </div>
+                    <div class="control-group">
+                        <div class="slider-control">
+                            <div class="slider-label">
+                                <span>偵測信心門檻 (Confidence)</span>
+                                <span class="slider-value" id="val-confidence">50%</span>
+                            </div>
+                            <input type="range" id="param-confidence" min="10" max="100" value="50" step="5">
+                            <span class="control-desc">過濾低於此信賴度的偵測結果</span>
+                        </div>
+
+                        <div class="slider-control">
+                            <div class="slider-label">
+                                <span>偵測間隔 (FPS Control)</span>
+                                <span class="slider-value" id="val-interval">300ms</span>
+                            </div>
+                            <input type="range" id="param-interval" min="100" max="2000" value="300" step="50">
+                            <span class="control-desc">數值越小偵測越頻繁，但消耗較多系統資源</span>
+                        </div>
+
+                        <hr class="control-divider">
+
+                        <div class="toggle-control">
+                            <div class="toggle-text">
+                                <span><i class="fa-solid fa-camera-retro"></i> 偵測到物體自動拍照</span>
+                                <span class="control-desc">自動擷取包含已勾選偵測目標的畫面</span>
+                            </div>
+                            <label class="switch">
+                                <input type="checkbox" id="param-auto-capture" checked>
+                                <span class="switch-slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="slider-control" id="debounce-control-container">
+                            <div class="slider-label">
+                                <span>拍照冷卻時間 (Debounce)</span>
+                                <span class="slider-value" id="val-debounce">5秒</span>
+                            </div>
+                            <input type="range" id="param-debounce" min="1" max="60" value="5" step="1">
+                            <span class="control-desc">觸發自動拍照後，需等待此間隔才再次拍照</span>
+                        </div>
+
+                        <hr class="control-divider">
+
+                        <div class="toggle-control">
+                            <div class="toggle-text">
+                                <span><i class="fa-solid fa-bell"></i> 偵測提示音效</span>
+                                <span class="control-desc">觸發設定的偵測目標時播放提示聲</span>
+                            </div>
+                            <label class="switch">
+                                <input type="checkbox" id="param-alert-sound" checked>
+                                <span class="switch-slider"></span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Detection Targets Checklist -->
+                <div class="targets-card glass-panel">
+                    <div class="panel-header">
+                        <h2><i class="fa-solid fa-list-check"></i> 偵測目標設定</h2>
+                        <div class="checklist-actions">
+                            <button id="btn-select-all" class="btn btn-xs btn-outline">全選</button>
+                            <button id="btn-select-none" class="btn btn-xs btn-outline">清除</button>
+                        </div>
+                    </div>
+                    
+                    <div class="targets-container">
+                        <!-- Category: Human -->
+                        <div class="target-category">
+                            <h3><i class="fa-solid fa-user-shield"></i> 人類偵測</h3>
+                            <div class="target-grid">
+                                <label class="checkbox-item checked">
+                                    <input type="checkbox" data-target="person" checked>
+                                    <span>人員 (Person)</span>
+                                </label>
+                                <label class="checkbox-item checked">
+                                    <input type="checkbox" data-target="face" checked>
+                                    <span>臉部 (Face)</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Category: Vehicles -->
+                        <div class="target-category">
+                            <h3><i class="fa-solid fa-car"></i> 交通工具</h3>
+                            <div class="target-grid">
+                                <label class="checkbox-item">
+                                    <input type="checkbox" data-target="car">
+                                    <span>汽車 (Car)</span>
+                                </label>
+                                <label class="checkbox-item">
+                                    <input type="checkbox" data-target="motorcycle">
+                                    <span>摩托車 (Motorcycle)</span>
+                                </label>
+                                <label class="checkbox-item">
+                                    <input type="checkbox" data-target="bicycle">
+                                    <span>自行車 (Bicycle)</span>
+                                </label>
+                                <label class="checkbox-item">
+                                    <input type="checkbox" data-target="bus">
+                                    <span>巴士 (Bus)</span>
+                                </label>
+                                <label class="checkbox-item">
+                                    <input type="checkbox" data-target="truck">
+                                    <span>卡車 (Truck)</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Category: Animals -->
+                        <div class="target-category">
+                            <h3><i class="fa-solid fa-paw"></i> 常見動物</h3>
+                            <div class="target-grid">
+                                <label class="checkbox-item">
+                                    <input type="checkbox" data-target="cat">
+                                    <span>貓 (Cat)</span>
+                                </label>
+                                <label class="checkbox-item">
+                                    <input type="checkbox" data-target="dog">
+                                    <span>狗 (Dog)</span>
+                                </label>
+                                <label class="checkbox-item">
+                                    <input type="checkbox" data-target="bird">
+                                    <span>鳥 (Bird)</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Category: Indoor/Personal -->
+                        <div class="target-category">
+                            <h3><i class="fa-solid fa-couch"></i> 室內物品與隨身攜帶</h3>
+                            <div class="target-grid">
+                                <label class="checkbox-item">
+                                    <input type="checkbox" data-target="backpack">
+                                    <span>背包 (Backpack)</span>
+                                </label>
+                                <label class="checkbox-item">
+                                    <input type="checkbox" data-target="umbrella">
+                                    <span>雨傘 (Umbrella)</span>
+                                </label>
+                                <label class="checkbox-item">
+                                    <input type="checkbox" data-target="handbag">
+                                    <span>手提包 (Handbag)</span>
+                                </label>
+                                <label class="checkbox-item">
+                                    <input type="checkbox" data-target="suitcase">
+                                    <span>行李箱 (Suitcase)</span>
+                                </label>
+                                <label class="checkbox-item">
+                                    <input type="checkbox" data-target="cell phone">
+                                    <span>手機 (Cell phone)</span>
+                                </label>
+                                <label class="checkbox-item">
+                                    <input type="checkbox" data-target="laptop">
+                                    <span>筆電 (Laptop)</span>
+                                </label>
+                                <label class="checkbox-item">
+                                    <input type="checkbox" data-target="chair">
+                                    <span>椅子 (Chair)</span>
+                                </label>
+                                <label class="checkbox-item">
+                                    <input type="checkbox" data-target="bottle">
+                                    <span>水瓶 (Bottle)</span>
+                                </label>
+                                <label class="checkbox-item">
+                                    <input type="checkbox" data-target="cup">
+                                    <span>杯子 (Cup)</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Bottom: Photo Album / Gallery -->
+        <footer class="app-footer-gallery glass-panel">
+            <div class="panel-header">
+                <h2><i class="fa-solid fa-images"></i> 監控自動拍照相簿 (Captured Gallery)</h2>
+                <div class="gallery-actions">
+                    <button id="btn-download-all" class="btn btn-secondary" disabled>
+                        <i class="fa-solid fa-download"></i> 下載全部
+                    </button>
+                    <button id="btn-clear-gallery" class="btn btn-danger" disabled>
+                        <i class="fa-solid fa-trash"></i> 清除全部
+                    </button>
+                </div>
+            </div>
+            <div class="gallery-container" id="gallery-container">
+                <div class="gallery-empty" id="gallery-empty">
+                    <i class="fa-regular fa-image"></i>
+                    <p>尚無偵測擷取的相片。當自動拍照觸發或點擊「手動拍照」時，相片會在此顯示。</p>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Alert Sound Element -->
+    <audio id="audio-alert" src="https://assets.mixkit.co/active_storage/sfx/2869/2869-84.wav" preload="auto"></audio>
+
+    <!-- TensorFlow.js and Models -->
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.10.0/dist/tf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/blazeface@0.0.7"></script>
+
+    <!-- Core Application Logic -->
+    <script>
+        // State variables
+        let cocoModel = null;
+        let faceModel = null;
+        let isCameraRunning = false;
+        let stream = null;
+        let detectionTimeoutId = null;
+
+        // Settings (default values)
+        let config = {
+            confidenceThreshold: 0.5,
+            detectionInterval: 300, // ms
+            autoCapture: true,
+            debounceInterval: 5, // seconds
+            alertSound: true
+        };
+
+        // Target list of checked items
+        let selectedTargets = new Set(['person', 'face']);
+
+        // Captured photos storage (in-memory)
+        let capturedPhotos = [];
+        let lastCaptureTime = 0;
+        let lastAlertTime = 0;
+
+        // DOM Elements
+        const webcam = document.getElementById('webcam');
+        const canvas = document.getElementById('detection-canvas');
+        const ctx = canvas.getContext('2d');
+        const loadingOverlay = document.getElementById('loading-overlay');
+        const btnToggleCamera = document.getElementById('btn-toggle-camera');
+        const btnManualCapture = document.getElementById('btn-manual-capture');
+        const logContainer = document.getElementById('log-container');
+        const btnClearLogs = document.getElementById('btn-clear-logs');
+
+        // Settings controls
+        const paramConfidence = document.getElementById('param-confidence');
+        const valConfidence = document.getElementById('val-confidence');
+        const paramInterval = document.getElementById('param-interval');
+        const valInterval = document.getElementById('val-interval');
+        const paramAutoCapture = document.getElementById('param-auto-capture');
+        const paramDebounce = document.getElementById('param-debounce');
+        const valDebounce = document.getElementById('val-debounce');
+        const paramAlertSound = document.getElementById('param-alert-sound');
+        const debounceControlContainer = document.getElementById('debounce-control-container');
+
+        // Targets checkbox list
+        const checkboxes = document.querySelectorAll('.target-grid input[type="checkbox"]');
+        const btnSelectAll = document.getElementById('btn-select-all');
+        const btnSelectNone = document.getElementById('btn-select-none');
+
+        // Gallery Elements
+        const galleryContainer = document.getElementById('gallery-container');
+        const galleryEmpty = document.getElementById('gallery-empty');
+        const btnDownloadAll = document.getElementById('btn-download-all');
+        const btnClearGallery = document.getElementById('btn-clear-gallery');
+        const audioAlert = document.getElementById('audio-alert');
+
+        // Load models on page load
+        window.addEventListener('DOMContentLoaded', async () => {
+            addLog('System', '開始下載並載入 AI 模型，這可能需要幾秒鐘...', 'system');
+            initEventListeners();
+            await loadModels();
+        });
+
+        // Load AI Models
+        async function loadModels() {
+            try {
+                // Load COCO-SSD
+                const cocoStatus = document.querySelector('#status-model-coco');
+                cocoModel = await cocoSsd.load();
+                updateStatusDot(cocoStatus, 'success', 'COCO-SSD: 已載入');
+                addLog('System', 'COCO-SSD (一般物體偵測模型) 載入成功。', 'system');
+
+                // Load BlazeFace
+                const faceStatus = document.querySelector('#status-model-face');
+                faceModel = await blazeface.load();
+                updateStatusDot(faceStatus, 'success', 'BlazeFace: 已載入');
+                addLog('System', 'BlazeFace (臉部偵測模型) 載入成功。', 'system');
+
+                // Enable camera button and remove loading overlay
+                loadingOverlay.style.opacity = '0';
+                setTimeout(() => loadingOverlay.style.display = 'none', 500);
+                btnToggleCamera.disabled = false;
+                
+                addLog('System', 'AI 系統初始化完成，已可啟動相機開始監控。', 'system');
+            } catch (error) {
+                console.error('模型載入失敗:', error);
+                addLog('System', `模型載入出錯: ${error.message}`, 'warning-log');
+            }
+        }
+
+        // Update Status Dot (warning, success, danger)
+        function updateStatusDot(element, type, text) {
+            if (!element) return;
+            const dot = element.querySelector('.status-dot');
+            const label = element.querySelector('span:last-child');
+            
+            // Remove all classes
+            dot.className = 'status-dot';
+            dot.classList.add(type);
+            label.textContent = text;
+        }
+
+        // Event Listeners Initialization
+        function initEventListeners() {
+            // Camera toggling
+            btnToggleCamera.addEventListener('click', toggleCamera);
+            
+            // Manual capture
+            btnManualCapture.addEventListener('click', () => {
+                capturePhoto(true, ['手動擷取']);
+            });
+
+            // Clear logs
+            btnClearLogs.addEventListener('click', () => {
+                logContainer.innerHTML = '';
+                addLog('System', '日誌已清除。', 'system');
+            });
+
+            // Slider inputs
+            paramConfidence.addEventListener('input', (e) => {
+                config.confidenceThreshold = e.target.value / 100;
+                valConfidence.textContent = `${e.target.value}%`;
+            });
+
+            paramInterval.addEventListener('input', (e) => {
+                config.detectionInterval = parseInt(e.target.value);
+                valInterval.textContent = `${e.target.value}ms`;
+            });
+
+            paramAutoCapture.addEventListener('change', (e) => {
+                config.autoCapture = e.target.checked;
+                debounceControlContainer.style.opacity = e.target.checked ? '1' : '0.4';
+                debounceControlContainer.style.pointerEvents = e.target.checked ? 'auto' : 'none';
+                addLog('System', `自動拍照功能已${e.target.checked ? '啟用' : '停用'}。`, 'system');
+            });
+
+            paramDebounce.addEventListener('input', (e) => {
+                config.debounceInterval = parseInt(e.target.value);
+                valDebounce.textContent = `${e.target.value}秒`;
+            });
+
+            paramAlertSound.addEventListener('change', (e) => {
+                config.alertSound = e.target.checked;
+                addLog('System', `偵測提示音效已${e.target.checked ? '啟用' : '停用'}。`, 'system');
+            });
+
+            // Checkbox selections
+            checkboxes.forEach(checkbox => {
+                // Init target set based on HTML defaults
+                const target = checkbox.getAttribute('data-target');
+                if (checkbox.checked) {
+                    selectedTargets.add(target);
+                } else {
+                    selectedTargets.delete(target);
+                }
+
+                checkbox.addEventListener('change', (e) => {
+                    const item = e.target;
+                    const targetName = item.getAttribute('data-target');
+                    const labelNode = item.closest('.checkbox-item');
+                    
+                    if (item.checked) {
+                        selectedTargets.add(targetName);
+                        labelNode.classList.add('checked');
+                    } else {
+                        selectedTargets.delete(targetName);
+                        labelNode.classList.remove('checked');
+                    }
+                });
+            });
+
+            // Select all / none
+            btnSelectAll.addEventListener('click', () => {
+                checkboxes.forEach(cb => {
+                    cb.checked = true;
+                    cb.closest('.checkbox-item').classList.add('checked');
+                    selectedTargets.add(cb.getAttribute('data-target'));
+                });
+                addLog('System', '已勾選所有偵測項目。', 'system');
+            });
+
+            btnSelectNone.addEventListener('click', () => {
+                checkboxes.forEach(cb => {
+                    cb.checked = false;
+                    cb.closest('.checkbox-item').classList.remove('checked');
+                    selectedTargets.delete(cb.getAttribute('data-target'));
+                });
+                addLog('System', '已清除所有偵測項目。', 'system');
+            });
+
+            // Gallery operations
+            btnDownloadAll.addEventListener('click', downloadAllPhotos);
+            btnClearGallery.addEventListener('click', clearGallery);
+        }
+
+        // Start / Stop Camera
+        async function toggleCamera() {
+            if (isCameraRunning) {
+                stopCamera();
+            } else {
+                await startCamera();
+            }
+        }
+
+        async function startCamera() {
+            try {
+                addLog('System', '正在請求取得相機存取權限...', 'system');
+                stream = await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        width: { ideal: 640 },
+                        height: { ideal: 480 },
+                        facingMode: 'user'
+                    },
+                    audio: false
+                });
+                
+                webcam.srcObject = stream;
+                webcam.onloadedmetadata = () => {
+                    canvas.width = webcam.videoWidth;
+                    canvas.height = webcam.videoHeight;
+                    isCameraRunning = true;
+                    
+                    // UI Updates
+                    btnToggleCamera.innerHTML = '<i class="fa-solid fa-stop"></i> 停止監控';
+                    btnToggleCamera.className = 'btn btn-danger';
+                    btnManualCapture.disabled = false;
+                    
+                    const camStatus = document.querySelector('#status-camera');
+                    updateStatusDot(camStatus, 'success', '攝影機: 監控中');
+                    
+                    addLog('System', `攝影機啟動成功，解析度: ${webcam.videoWidth}x${webcam.videoHeight}。開始即時監控。`, 'system');
+                    
+                    // Start Detection Loop
+                    detectionLoop();
+                };
+            } catch (err) {
+                console.error('開啟相機失敗:', err);
+                addLog('System', `開啟相機失敗: ${err.message}`, 'warning-log');
+                alert('無法存取您的相機，請確認已授予網站相機權限。');
+            }
+        }
+
+        function stopCamera() {
+            isCameraRunning = false;
+            if (detectionTimeoutId) {
+                clearTimeout(detectionTimeoutId);
+                detectionTimeoutId = null;
+            }
+            
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+                stream = null;
+            }
+            webcam.srcObject = null;
+            
+            // Clear canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // UI Updates
+            btnToggleCamera.innerHTML = '<i class="fa-solid fa-play"></i> 啟動相機';
+            btnToggleCamera.className = 'btn btn-primary';
+            btnManualCapture.disabled = true;
+            
+            const camStatus = document.querySelector('#status-camera');
+            updateStatusDot(camStatus, 'danger', '攝影機: 未啟動');
+            
+            addLog('System', '監控已終止，攝影機關閉。', 'system');
+        }
+
+        // Recursive timeout detection loop
+        async function detectionLoop() {
+            if (!isCameraRunning) return;
+            
+            const startTime = performance.now();
+            let detectedObjects = [];
+            
+            try {
+                detectedObjects = await performDetection();
+            } catch (err) {
+                console.error('偵測影格出錯:', err);
+            }
+            
+            // Calculate adaptive delay based on performance
+            const processingTime = performance.now() - startTime;
+            const nextDelay = Math.max(10, config.detectionInterval - processingTime);
+            
+            detectionTimeoutId = setTimeout(detectionLoop, nextDelay);
+        }
+
+        // Perform AI Prediction and Draw
+        async function performDetection() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            let detections = [];
+            let detectedTargetsThisFrame = [];
+            
+            // 1. Run COCO-SSD prediction if we have checked COCO items
+            const activeCocoTargets = Array.from(selectedTargets).filter(t => t !== 'face');
+            if (cocoModel && activeCocoTargets.length > 0) {
+                const predictions = await cocoModel.detect(webcam);
+                
+                predictions.forEach(prediction => {
+                    const score = prediction.score;
+                    const className = prediction.class;
+                    
+                    // Check if object matches selection and threshold
+                    if (selectedTargets.has(className) && score >= config.confidenceThreshold) {
+                        detections.push({
+                            bbox: prediction.bbox,
+                            label: `${translateClass(className)} (${Math.round(score * 100)}%)`,
+                            type: className
+                        });
+                        detectedTargetsThisFrame.push(`${translateClass(className)} (${Math.round(score * 100)}%)`);
+                    }
+                });
+            }
+
+            // 2. Run BlazeFace prediction if face detection is checked
+            if (faceModel && selectedTargets.has('face')) {
+                const predictions = await faceModel.estimateFaces(webcam, false);
+                
+                predictions.forEach(prediction => {
+                    // Get BlazeFace confidence score
+                    let score = 1.0;
+                    if (prediction.probability) {
+                        score = Array.isArray(prediction.probability) 
+                            ? prediction.probability[0] 
+                            : (typeof prediction.probability === 'number' 
+                                ? prediction.probability 
+                                : prediction.probability.dataSync()[0]);
+                    }
+                    
+                    if (score >= config.confidenceThreshold) {
+                        const start = prediction.topLeft;
+                        const end = prediction.bottomRight;
+                        const width = end[0] - start[0];
+                        const height = end[1] - start[1];
+                        
+                        detections.push({
+                            bbox: [start[0], start[1], width, height],
+                            label: `人臉 (${Math.round(score * 100)}%)`,
+                            type: 'face'
+                        });
+                        detectedTargetsThisFrame.push(`人臉 (${Math.round(score * 100)}%)`);
+                    }
+                });
+            }
+
+            // Draw detections if any
+            if (detections.length > 0) {
+                drawDetections(detections);
+                
+                // Log & Trigger automation
+                const currentTime = Date.now();
+                
+                // Notification Sound with 3s cooldown to prevent audio spam
+                if (config.alertSound && (currentTime - lastAlertTime > 3000)) {
+                    triggerAlertSound();
+                    lastAlertTime = currentTime;
+                }
+
+                // Add to log
+                addLog('偵測', `偵測到目標: ${detectedTargetsThisFrame.join(', ')}`, 'detection');
+
+                // Auto Photo Capture
+                if (config.autoCapture) {
+                    const cooldownMs = config.debounceInterval * 1000;
+                    if (currentTime - lastCaptureTime > cooldownMs) {
+                        capturePhoto(false, detectedTargetsThisFrame);
+                        lastCaptureTime = currentTime;
+                    }
+                }
+            }
+            
+            return detections;
+        }
+
+        // Draw Boxes on Canvas (All in Green as requested)
+        function drawDetections(detections) {
+            detections.forEach(det => {
+                const [x, y, width, height] = det.bbox;
+                
+                // Green neon styling
+                ctx.strokeStyle = '#00ff66';
+                ctx.lineWidth = 3;
+                ctx.shadowColor = 'rgba(0, 255, 102, 0.5)';
+                ctx.shadowBlur = 6;
+                
+                // Draw rectangle
+                ctx.strokeRect(x, y, width, height);
+                
+                // Draw Label Background
+                ctx.fillStyle = '#00ff66';
+                ctx.shadowBlur = 0; // Disable shadow for text readability
+                
+                ctx.font = '500 13px Outfit, Noto Sans TC, sans-serif';
+                const textWidth = ctx.measureText(det.label).width;
+                const textHeight = 18;
+                
+                // Draw label background at the top-left of the box
+                ctx.fillRect(x - 1.5, y - textHeight - 2, textWidth + 12, textHeight + 2);
+                
+                // Draw label text
+                ctx.fillStyle = '#000000';
+                ctx.fillText(det.label, x + 4, y - 6);
+            });
+        }
+
+        // Trigger warning alert sound
+        function triggerAlertSound() {
+            audioAlert.currentTime = 0;
+            audioAlert.play().catch(err => {
+                // Browser might block autoplay audio until user interaction
+                console.warn('播放音效被瀏覽器封鎖，需要先與網頁互動:', err);
+            });
+        }
+
+        // Capture photo logic
+        function capturePhoto(isManual = false, detectedTargets = []) {
+            // Create offscreen canvas to capture photo with boxes drawn
+            const captureCanvas = document.createElement('canvas');
+            captureCanvas.width = webcam.videoWidth;
+            captureCanvas.height = webcam.videoHeight;
+            const captureCtx = captureCanvas.getContext('2d');
+            
+            // 1. Draw current video frame
+            captureCtx.drawImage(webcam, 0, 0, captureCanvas.width, captureCanvas.height);
+            
+            // 2. Overlay the exact current canvas drawing (the bounding boxes)
+            captureCtx.drawImage(canvas, 0, 0, captureCanvas.width, captureCanvas.height);
+            
+            const dataUrl = captureCanvas.toDataURL('image/jpeg');
+            const timestamp = new Date();
+            const id = timestamp.getTime();
+            
+            const photo = {
+                id,
+                dataUrl,
+                timestamp: formatFullDate(timestamp),
+                targets: detectedTargets,
+                isManual
+            };
+            
+            capturedPhotos.unshift(photo); // Add to beginning of array
+            renderGallery();
+            
+            const sourceText = isManual ? '手動拍照' : '自動拍照';
+            addLog(sourceText, `已擷取相片。目標: ${detectedTargets.join(', ')}`, 'capture');
+        }
+
+        // Render Photos in Album
+        function renderGallery() {
+            if (capturedPhotos.length === 0) {
+                galleryEmpty.style.display = 'flex';
+                btnDownloadAll.disabled = true;
+                btnClearGallery.disabled = true;
+                galleryContainer.querySelectorAll('.photo-card').forEach(card => card.remove());
+                return;
+            }
+            
+            galleryEmpty.style.display = 'none';
+            btnDownloadAll.disabled = false;
+            btnClearGallery.disabled = false;
+            
+            // Remove existing cards
+            galleryContainer.querySelectorAll('.photo-card').forEach(card => card.remove());
+            
+            // Render current list
+            capturedPhotos.forEach(photo => {
+                const card = document.createElement('div');
+                card.className = 'photo-card';
+                card.setAttribute('data-id', photo.id);
+                
+                // Tags markup
+                const tagsHtml = photo.targets.map(t => `<span class="photo-tag">${t.split(' ')[0]}</span>`).join('');
+                
+                card.innerHTML = `
+                    <img src="${photo.dataUrl}" alt="監控截圖">
+                    <div class="photo-actions">
+                        <button class="photo-btn download-btn" title="下載相片">
+                            <i class="fa-solid fa-download"></i>
+                        </button>
+                        <button class="photo-btn delete-btn" title="刪除相片">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </div>
+                    <div class="photo-overlay">
+                        <span class="photo-time"><i class="fa-regular fa-clock"></i> ${photo.timestamp}</span>
+                        <div class="photo-tags">${tagsHtml}</div>
+                    </div>
+                `;
+                
+                // Event listeners for actions on card
+                card.querySelector('.download-btn').addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    downloadPhoto(photo);
+                });
+                
+                card.querySelector('.delete-btn').addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    deletePhoto(photo.id);
+                });
+                
+                galleryContainer.appendChild(card);
+            });
+        }
+
+        // Download single photo
+        function downloadPhoto(photo) {
+            const link = document.createElement('a');
+            const filename = `AI_Sentinel_${photo.isManual ? 'Manual' : 'Auto'}_${photo.id}.jpg`;
+            link.href = photo.dataUrl;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // Download all photos as batch
+        function downloadAllPhotos() {
+            if (capturedPhotos.length === 0) return;
+            
+            addLog('System', '開始批次下載所有相片...', 'system');
+            
+            // Download sequentially to avoid browser blocking multiple downloads
+            capturedPhotos.forEach((photo, index) => {
+                setTimeout(() => {
+                    downloadPhoto(photo);
+                }, index * 250);
+            });
+        }
+
+        // Delete single photo
+        document.deletePhoto = deletePhoto; // expose if needed
+        function deletePhoto(id) {
+            capturedPhotos = capturedPhotos.filter(p => p.id !== id);
+            renderGallery();
+            addLog('System', `已刪除相片 [ID: ${id}]。`, 'system');
+        }
+
+        // Clear all photos
+        function clearGallery() {
+            if (confirm('確定要清除相簿中的所有相片嗎？此動作無法復原。')) {
+                capturedPhotos = [];
+                renderGallery();
+                addLog('System', '相簿已完全清空。', 'system');
+            }
+        }
+
+        // Logging Utility
+        function addLog(source, msg, type = 'system') {
+            const entry = document.createElement('div');
+            entry.className = `log-entry ${type}`;
+            
+            const timeSpan = document.createElement('span');
+            timeSpan.className = 'log-time';
+            timeSpan.textContent = `[${formatTime(new Date())}]`;
+            
+            const msgSpan = document.createElement('span');
+            msgSpan.className = 'log-message';
+            msgSpan.innerHTML = `<strong>${source}:</strong> ${msg}`;
+            
+            entry.appendChild(timeSpan);
+            entry.appendChild(msgSpan);
+            
+            logContainer.appendChild(entry);
+            
+            // Auto scroll to bottom
+            logContainer.scrollTop = logContainer.scrollHeight;
+        }
+
+        // Helper: Format Time (HH:MM:SS)
+        function formatTime(date) {
+            return date.toTimeString().split(' ')[0];
+        }
+
+        // Helper: Format Full Date (YYYY-MM-DD HH:MM:SS)
+        function formatFullDate(date) {
+            const yyyy = date.getFullYear();
+            const mm = String(date.getMonth() + 1).padStart(2, '0');
+            const dd = String(date.getDate()).padStart(2, '0');
+            const time = formatTime(date);
+            return `${yyyy}-${mm}-${dd} ${time}`;
+        }
+
+        // Helper: Translate COCO-SSD classes to Chinese
+        function translateClass(englishName) {
+            const translations = {
+                'person': '人員',
+                'bicycle': '自行車',
+                'car': '汽車',
+                'motorcycle': '摩托車',
+                'airplane': '飛機',
+                'bus': '公車',
+                'train': '火車',
+                'truck': '卡車',
+                'boat': '船',
+                'cat': '貓',
+                'dog': '狗',
+                'horse': '馬',
+                'sheep': '羊',
+                'cow': '牛',
+                'elephant': '大象',
+                'bear': '熊',
+                'zebra': '斑馬',
+                'giraffe': '長頸鹿',
+                'backpack': '背包',
+                'umbrella': '雨傘',
+                'handbag': '手提包',
+                'tie': '領帶',
+                'suitcase': '行李箱',
+                'bird': '鳥',
+                'sports ball': '運動球類',
+                'skateboard': '滑板',
+                'surfboard': '衝浪板',
+                'tennis racket': '網球拍',
+                'bottle': '水瓶',
+                'cup': '杯子',
+                'chair': '椅子',
+                'sofa': '沙發',
+                'potted plant': '盆栽',
+                'bed': '床',
+                'dining table': '餐桌',
+                'tv': '電視',
+                'laptop': '筆電',
+                'cell phone': '手機',
+                'refrigerator': '冰箱',
+                'clock': '時鐘'
+            };
+            
+            return translations[englishName] || englishName;
+        }
+    </script>
+</body>
+</html>
